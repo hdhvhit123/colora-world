@@ -12,11 +12,23 @@ Full product spec: [`docs/MASTER_SPEC.md`](docs/MASTER_SPEC.md). Current state: 
 | `content-tools` | `validateContent` – validates the whole content pack |
 | `tools/art`, `tools/content` | Source of every picture, prop, sticker, character part, world, story, prompt and label (Python + skia) |
 | `tools/audio` | Synthesiser for all sound effects and music loops |
+| `tools/i18n` | Translations (`<lang>.txt`, one `key = text` per line) and `install.py`, which writes UI and content locale files, the content index and `locales_config.xml` |
+| `tools/store`, `play-store/en` | `make_assets.py` builds the English Play Store graphics from real app captures; listing text, privacy policy and policy answers |
 | `app/src/main/assets` | Generated content pack (168 templates, 7 worlds, 28 stories, 30 prompts, 44 character parts, 36 stickers, 21 props, Milo, palettes, EN/VI text, SHA-256 index) and audio |
 | `app/src/main/res/font` | Nunito (OFL) |
 | `docs/contact_sheets` | Review sheets for every asset group |
 
-The Android application module (`:app`) is not written yet: the first build environment could not reach Google Maven or an Android SDK (see `docs/KNOWN_ISSUES.md`, K-01).
+| `app` | Android app (Jetpack Compose + custom Canvas renderers): studio, toys, worlds, stories, ideas, collection, book, colour lab, character builder, parent area, export, backup; flavors `offlineFull` and `store` |
+| `screenshots/` | Real renders of every screen (Robolectric, native graphics) and export samples |
+
+## Build the Android app
+Requirements: JDK 17+ (21 tested), Android SDK with platform 36 and build-tools 36.0.0. Put `sdk.dir=/path/to/sdk` in `local.properties` (or set `ANDROID_HOME`).
+```
+./gradlew assembleOfflineFullDebug        # app/build/outputs/apk/offlineFull/debug/app-offlineFull-debug.apk
+./gradlew assembleStoreDebug              # Play Billing flavor (needs -Pcolora.playLicenseKey=... to grant purchases)
+./gradlew :app:testOfflineFullDebugUnitTest   # Robolectric UI + export tests, writes screenshots/
+adb install -r app/build/outputs/apk/offlineFull/debug/app-offlineFull-debug.apk
+```
 
 ## Build and test (JVM parts)
 Requirements: JDK 17+ (21 tested). The Gradle wrapper downloads Gradle 8.14.3.
@@ -32,9 +44,11 @@ See [`docs/CONTENT_PIPELINE.md`](docs/CONTENT_PIPELINE.md):
 pip install skia-python numpy pillow fonttools
 python3 tools/art/build_content.py     # art, catalog, extras, locales, index
 python3 tools/audio/synth.py           # sound effects + music
+python3 tools/i18n/install.py          # after editing a translation
+python3 tools/store/make_assets.py     # after the StoreIconTest / StoreShots*Test captures
 ```
 
-## Planned flavors
+## Flavors
 - `offlineFull` – everything unlocked, no billing, no INTERNET permission (handover default).
 - `store` – base content free, three expansion packs through Google Play Billing (needs the owner's Play Console setup).
 
